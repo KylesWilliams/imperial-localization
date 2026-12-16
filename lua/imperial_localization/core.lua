@@ -1,5 +1,5 @@
 local L = {}
-L.version = "0.2.0"
+L.version = "0.3.0"
 function L.new(fallback)
     local self={fallback=fallback or "en", dictionaries={}}
     function self:register(locale, entries)
@@ -13,6 +13,27 @@ function L.new(fallback)
         end
         self.dictionaries[locale]=nextDict
         return self
+    end
+    -- Decode through an explicit adapter so the pure Lua core has no engine dependency.
+    function self:loadJSON(locale, text, decoder)
+        if type(text)~="string" or #text==0 or #text>262144 then return nil,"invalid JSON size" end
+        if type(decoder)~="function" then return nil,"JSON decoder required" end
+        local ok,entries=pcall(decoder,text)
+        if not ok or type(entries)~="table" then return nil,"invalid JSON dictionary" end
+        local count=0
+        for key,value in pairs(entries) do
+            count=count+1
+            if count>4096 or type(key)~="string" or #key==0 or #key>128 or
+                type(value)~="string" or #value>4096 then return nil,"invalid translation entry" end
+        end
+        local registered=pcall(self.register,self,locale,entries)
+        if not registered then return nil,"invalid locale or dictionary" end
+        return true
+    end
+    function self:export(locale)
+        local copy={}
+        for key,value in pairs(self.dictionaries[locale] or {}) do copy[key]=value end
+        return copy
     end
     -- Optional caller-selected plural rule. Built-ins are deliberately limited.
     local rules = {en=function(n) return n==1 and "one" or "other" end,
