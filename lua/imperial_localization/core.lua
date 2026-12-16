@@ -1,5 +1,5 @@
 local L = {}
-L.version = "0.1.0"
+L.version = "0.2.0"
 function L.new(fallback)
     local self={fallback=fallback or "en", dictionaries={}}
     function self:register(locale, entries)
@@ -14,9 +14,46 @@ function L.new(fallback)
         self.dictionaries[locale]=nextDict
         return self
     end
+    -- Optional caller-selected plural rule. Built-ins are deliberately limited.
+    local rules = {en=function(n) return n==1 and "one" or "other" end,
+                   tr=function() return "other" end}
+    local function normalize(locale)
+        return type(locale)=="string" and locale:lower():gsub("_","-") or ""
+    end
+    function self:resolveLocale(requested)
+        local target=normalize(requested)
+        for _, candidate in ipairs({target,target:match("^([^-]+)") or target}) do
+            local matches={}
+            for locale in pairs(self.dictionaries) do
+                if normalize(locale)==candidate then matches[#matches+1]=locale end
+            end
+            table.sort(matches)
+            if #matches>0 then return matches[1] end
+        end
+        return self.fallback
+    end
+    function self:plural(locale,key,count,params)
+        assert(type(count)=="number" and count==count and math.abs(count)~=math.huge,"invalid count")
+        assert(type(key)=="string","key must be string")
+        assert(params==nil or type(params)=="table","params must be table")
+        local values={}
+        for k,v in pairs(params or {}) do values[k]=v end
+        values.count=count
+        local resolved=self:resolveLocale(locale)
+        for _,loc in ipairs({resolved,self.fallback}) do
+            local dict=self.dictionaries[loc] or {}
+            local lang=normalize(loc):match("^([^-]+)")
+            local rule=rules[lang] or rules.en
+            local variant=key.."."..rule(count)
+            if dict[variant]~=nil then return self:translate(loc,variant,values) end
+            if dict[key..".other"]~=nil then return self:translate(loc,key..".other",values) end
+            if dict[key]~=nil then return self:translate(loc,key,values) end
+        end
+        return key
+    end
     function self:translate(locale,key,params)
         assert(type(key)=="string","key must be string")
-        local dict=self.dictionaries[locale] or {}
+        local dict=self.dictionaries[self:resolveLocale(locale)] or {}
         local base=self.dictionaries[self.fallback] or {}
         local value=dict[key] or base[key] or key
         return (value:gsub("{([%w_]+)}",function(name)
