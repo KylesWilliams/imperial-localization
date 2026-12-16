@@ -1,21 +1,19 @@
 # Imperial Localization
 
-**Status: Planning / pre-alpha. No working implementation or released package yet.**
+[![CI](https://github.com/KylesWilliams/imperial-localization/actions/workflows/tests.yml/badge.svg)](https://github.com/KylesWilliams/imperial-localization/actions)
 
-A reusable GLua localization library with translation dictionaries, fallback languages and parameter interpolation.
+**v0.1.0 development preview · MIT · Lua 5.1 / GLua**
 
-## Planned scope
+Independent translation dictionaries, fallback locales, safe placeholder interpolation and missing-key reports.
 
-- Translation dictionaries with fallback locales
-- Named placeholder interpolation
-- Missing-key diagnostics and basic plural rules
+```lua
+local L = dofile("lua/imperial_localization/core.lua")
+local catalog = L.new("en")
+catalog:register("en", {welcome = "Welcome {name}"})
+catalog:register("tr", {welcome = "Hos geldin {name}"})
+print(catalog:translate("tr", "welcome", {name="Player"}))
+```
 
-## First milestone
+In Garry's Mod copy the repository to garrysmod/addons/imperial-localization and use ImperialLocalization.new("en"). Catalog instances are isolated. Register dictionaries in the realm where they are used; no network synchronization or file loading is provided.
 
-Tests cover missing keys, unknown locales and interpolation; a sample GMod addon switches between two languages.
-
-See [ROADMAP.md](ROADMAP.md) for the implementation plan. Please do not treat this repository as an installable package until the first working preview is published and tested.
-
-Part of Imperial Open Source. Independent community project; not affiliated with Facepunch, Valve or Discord. No private Imperial server code or proprietary assets are included.
-
-Existing companion tools: [Model Tools](https://github.com/KylesWilliams/imperial-model-tools), [DevKit](https://github.com/KylesWilliams/imperial-devkit), [UI](https://github.com/KylesWilliams/imperial-ui).
+Run tests with `lua5.1 tests/test_core.lua`. CI configured; live GMod verification pending. Plurals, locale negotiation and external translation files are future work. See ROADMAP.md. No private server files included.
