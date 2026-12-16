@@ -25,3 +25,20 @@ local params={count=9}
 assert(l:plural("en","items",1,params)=="1 item" and params.count==9)
 assert(not pcall(function() l:plural("en","items",math.huge) end))
 print("Locale negotiation and plural tests passed")
+
+local function decode(raw)
+    if raw=="valid" then return {greeting="Merhaba {name}"} end
+    if raw=="nested" then return {bad={}} end
+    error("parse failure")
+end
+assert(l:loadJSON("tr","valid",decode))
+assert(l:translate("tr","greeting",{name="Ada"})=="Merhaba Ada")
+assert(not l:loadJSON("tr","nested",decode))
+assert(not l:loadJSON("tr","invalid",decode))
+assert(not l:loadJSON("tr",string.rep("x",262145),decode))
+assert(not l:loadJSON("../bad","valid",decode))
+local copy=l:export("tr")
+copy.greeting="changed"
+assert(l:translate("tr","greeting")=="Merhaba {name}")
+assert(not l:loadJSON("tr","x",function() return {[1]="array"} end))
+print("JSON adapter and isolated export tests passed")
